@@ -1,14 +1,38 @@
 [tools]
-cloudflare-cf = "latest"
 node = "latest"
 pnpm = "latest"
 
 [env]
 _.path = ["{{ config_root }}/node_modules/.bin"]
 
-[tasks.deploy]
-description = "Deploy a Cloudflare Worker by directory"
+[tasks.build]
+description = "Build a Cloudflare Worker by site name"
 dir = "{{ config_root }}"
-usage = 'arg "<directory>" help="Worker directory relative to the repo root"'
-run = 'cd -- "$usage_directory" && exec cf deploy'
-run_windows = 'cd /d "%usage_directory%" && cf deploy'
+usage = '''
+arg "<site>" help="Site name under sites"
+example "mise run build areyougay"
+'''
+run = 'cd -- "sites/$usage_site" && exec vite build --config "$MISE_CONFIG_ROOT/vite.config.ts"'
+run_windows = 'cd /d "sites/%usage_site%" && call vite build --config "%MISE_CONFIG_ROOT%/vite.config.ts"'
+
+[tasks.deploy]
+description = "Deploy a Cloudflare Worker by site name"
+dir = "{{ config_root }}"
+usage = '''
+arg "<site>" help="Site name under sites"
+example "mise run deploy areyougay"
+'''
+depends = [{ task = "build", args = ["{{ usage.site }}"] }]
+run = 'cd -- "sites/$usage_site" && exec cf deploy --prebuilt'
+run_windows = 'cd /d "sites/%usage_site%" && cf deploy --prebuilt'
+
+[tasks.dev]
+description = "Run a Cloudflare Worker in development mode"
+dir = "{{ config_root }}"
+raw = true
+usage = '''
+arg "<site>" help="Site name under sites"
+example "mise run dev areyougay"
+'''
+run = 'cd -- "sites/$usage_site" && exec vite dev --config "$MISE_CONFIG_ROOT/vite.config.ts"'
+run_windows = 'cd /d "sites/%usage_site%" && call vite dev --config "%MISE_CONFIG_ROOT%/vite.config.ts"'
